@@ -125,10 +125,38 @@ class ProposalApi {
             $setParts = [];
             $params = [];
             
+            // Basic fields that proposal owner can update
             foreach (['title', 'category', 'estimated_cost'] as $field) {
                 if (isset($data[$field])) {
                     $setParts[] = "$field = ?";
                     $params[] = $data[$field];
+                }
+            }
+            
+            // Workflow fields that only managers/admins can update
+            if ($this->auth->hasRole(['manager', 'administrasi'])) {
+                // Validate and handle status updates
+                if (isset($data['status'])) {
+                    $validStatuses = ['pending', 'approved', 'rejected'];
+                    if (!in_array($data['status'], $validStatuses)) {
+                        $this->sendError('Invalid status value', 400);
+                        return;
+                    }
+                    $setParts[] = "status = ?";
+                    $params[] = $data['status'];
+                    
+                    // Set reviewed fields when status changes
+                    $setParts[] = "reviewed_by = ?";
+                    $params[] = $currentUser['id']; // Use current user's ID as string
+                    
+                    $setParts[] = "reviewed_at = ?";
+                    $params[] = date('Y-m-d H:i:s'); // Server-side timestamp
+                }
+                
+                // Handle response separately
+                if (isset($data['response'])) {
+                    $setParts[] = "response = ?";
+                    $params[] = $data['response'];
                 }
             }
             
