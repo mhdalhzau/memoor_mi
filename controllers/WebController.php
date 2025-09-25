@@ -733,26 +733,78 @@ class WebController {
     }
     
     private function getPayrollData() {
-        return [
-            [
-                'id' => '1',
-                'employee_name' => 'Putri',
-                'store_name' => 'Main Store',
-                'month' => date('Y-m'),
-                'base_salary' => 8000000,
-                'attendance_count' => 22,
-                'overtime_hours' => 15
-            ],
-            [
-                'id' => '2',
-                'employee_name' => 'Hafiz',
-                'store_name' => 'Branch Store',
-                'month' => date('Y-m'),
-                'base_salary' => 8000000,
-                'attendance_count' => 24,
-                'overtime_hours' => 10
-            ]
-        ];
+        $month = $_GET['month'] ?? date('Y-m');
+        $storeId = $_GET['store_id'] ?? null;
+        
+        try {
+            if (!$this->db->isConnected()) {
+                return [];
+            }
+            
+            $sql = "
+                SELECT 
+                    p.*,
+                    u.name as employee_name,
+                    u.salary as user_base_salary,
+                    s.name as store_name,
+                    COUNT(DISTINCT a.id) as attendance_count,
+                    COALESCE(SUM(ot.hours), 0) as overtime_hours
+                FROM payroll p
+                LEFT JOIN users u ON p.user_id = u.id
+                LEFT JOIN stores s ON p.store_id = s.id
+                LEFT JOIN attendance a ON p.user_id = a.user_id 
+                    AND p.store_id = a.store_id 
+                    AND DATE(a.date, 'start of month') = DATE(? || '-01')
+                LEFT JOIN overtime ot ON p.user_id = ot.user_id 
+                    AND p.store_id = ot.store_id
+                    AND DATE(ot.date, 'start of month') = DATE(? || '-01')
+                    AND ot.status = 'approved'
+                WHERE p.month = ?
+            ";
+            $params = [$month, $month, $month];
+            
+            if ($storeId) {
+                $sql .= " AND p.store_id = ?";
+                $params[] = $storeId;
+            }
+            
+            $sql .= " GROUP BY p.id, u.id, s.id ORDER BY p.created_at DESC";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            $payroll = $stmt->fetchAll();
+            
+            // Calculate comprehensive payroll data
+            foreach ($payroll as &$record) {
+                // Use base salary from payroll record, fallback to user salary
+                $record['base_salary'] = $record['base_salary'] ?: ($record['user_base_salary'] ?: 0);
+                
+                // Calculate overtime pay (Rp 15,000 per hour)
+                $record['overtime_pay'] = ($record['overtime_hours'] ?: 0) * 15000;
+                
+                // Parse bonuses and deductions from JSON
+                $bonuses = json_decode($record['bonuses'] ?: '[]', true);
+                $deductions = json_decode($record['deductions'] ?: '[]', true);
+                
+                $record['total_bonuses'] = array_sum(array_column($bonuses ?: [], 'amount'));
+                $record['total_deductions'] = array_sum(array_column($deductions ?: [], 'amount'));
+                
+                // Calculate total amount
+                $record['calculated_total'] = $record['base_salary'] + 
+                                            $record['overtime_pay'] + 
+                                            $record['total_bonuses'] - 
+                                            $record['total_deductions'];
+                
+                // Use stored total or calculated total
+                $record['total_amount'] = $record['total_amount'] ?: $record['calculated_total'];
+            }
+            
+            return $payroll ?: [];
+            
+        } catch (Exception $e) {
+            error_log("Payroll data error: " . $e->getMessage());
+            return [];
+        }
     }
     
     private function getCashflowData() {
