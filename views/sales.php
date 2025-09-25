@@ -12,208 +12,65 @@ $endDate = $_GET['end_date'] ?? date('Y-m-d');
 $canManage = $_SESSION['user']['role'] === 'manager' || $_SESSION['user']['role'] === 'administrasi';
 ?>
 
-<style>
-.sales-card {
-    background: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
-    border-radius: var(--radius);
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-}
-
-.summary-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border-radius: 0.5rem;
-    padding: 1.5rem;
-    margin-bottom: 1rem;
-}
-
-.summary-card h3 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin: 0;
-}
-
-.store-tabs {
-    display: flex;
-    gap: 0.25rem;
-    margin-bottom: 1.5rem;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-}
-
-.store-tab {
-    background: hsl(var(--muted));
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.375rem;
-    padding: 0.5rem 1rem;
-    text-decoration: none;
-    color: hsl(var(--muted-foreground));
-    white-space: nowrap;
-    transition: all 0.2s;
-}
-
-.store-tab.active {
-    background: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
-    border-color: hsl(var(--primary));
-}
-
-.store-tab:hover {
-    background: hsl(var(--accent));
-    color: hsl(var(--accent-foreground));
-}
-
-.import-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-.import-content {
-    background: hsl(var(--card));
-    border-radius: 0.5rem;
-    padding: 2rem;
-    max-width: 600px;
-    width: 90%;
-    max-height: 80vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
-}
-
-.detail-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-.detail-content {
-    background: hsl(var(--card));
-    border-radius: 0.5rem;
-    padding: 2rem;
-    max-width: 800px;
-    width: 90%;
-    max-height: 80vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
-}
-
-.badge {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 0.375rem;
-    padding: 0.25rem 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1;
-}
-
-.badge-success {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.badge-warning {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.badge-danger {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.btn-success {
-    background: #10b981;
-    color: white;
-    border: none;
-    padding: 0.5rem 1rem;
-    border-radius: 0.375rem;
-    cursor: pointer;
-}
-
-.btn-danger {
-    background: #ef4444;
-    color: white;
-    border: none;
-    padding: 0.5rem 1rem;
-    border-radius: 0.375rem;
-    cursor: pointer;
-}
-</style>
 
 <!-- Header with Store Tabs -->
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h4 class="mb-0">Sales Reports</h4>
-    <div class="d-flex gap-2">
+<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
+    <h1 class="text-2xl font-bold text-foreground">Sales Reports</h1>
+    <div class="flex flex-wrap gap-2">
         <?php if ($canManage): ?>
-        <button class="btn btn-outline-success btn-sm" onclick="showImportModal('<?= $selectedStoreId ?>')">
-            <i class="fas fa-upload me-1"></i>
+        <button class="px-4 py-2 text-sm font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors" onclick="showImportModal('<?= $selectedStoreId ?>')">
+            <i class="fas fa-upload mr-2"></i>
             Import Text
         </button>
-        <button class="btn btn-outline-primary btn-sm" onclick="exportToGSheets()">
-            <i class="fas fa-file-spreadsheet me-1"></i>
+        <button class="px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors" onclick="exportToGSheets()">
+            <i class="fas fa-file-excel mr-2"></i>
             Export to Sheets
         </button>
         <?php endif; ?>
-        <button class="btn btn-outline-info btn-sm" onclick="exportToCSV()">
-            <i class="fas fa-download me-1"></i>
+        <button class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors" onclick="exportToCSV()">
+            <i class="fas fa-download mr-2"></i>
             Export CSV
         </button>
     </div>
 </div>
 
-<!-- Store Tabs - Exact match to React -->
-<div class="store-tabs">
+<!-- Store Tabs -->
+<div class="flex gap-1 mb-6 overflow-x-auto pb-2">
     <a href="?store_id=&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>" 
-       class="store-tab <?= !$selectedStoreId ? 'active' : '' ?>">
-        <i class="fas fa-chart-line me-1"></i>
+       class="<?= !$selectedStoreId ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-border hover:bg-accent hover:text-accent-foreground' ?> flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium whitespace-nowrap transition-colors">
+        <i class="fas fa-chart-line"></i>
         Semua Toko
     </a>
     <?php foreach ($stores as $store): ?>
     <a href="?store_id=<?= $store['id'] ?>&start_date=<?= $startDate ?>&end_date=<?= $endDate ?>" 
-       class="store-tab <?= $selectedStoreId == $store['id'] ? 'active' : '' ?>"
+       class="<?= $selectedStoreId == $store['id'] ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-border hover:bg-accent hover:text-accent-foreground' ?> flex items-center gap-2 px-4 py-2 border rounded-md text-sm font-medium whitespace-nowrap transition-colors"
        data-testid="tab-store-<?= $store['id'] ?>">
-        <i class="fas fa-store me-1"></i>
+        <i class="fas fa-store"></i>
         <?= htmlspecialchars($store['name']) ?>
     </a>
     <?php endforeach; ?>
 </div>
 
 <!-- Filter Card -->
-<div class="sales-card mb-4">
-    <div class="p-4">
-        <div class="d-flex align-items-center gap-2 mb-3">
-            <i class="fas fa-filter"></i>
-            <h6 class="mb-0">Filter Periode</h6>
+<div class="bg-card border border-border rounded-lg shadow-sm mb-6">
+    <div class="p-6">
+        <div class="flex items-center gap-2 mb-4">
+            <i class="fas fa-filter text-muted-foreground"></i>
+            <h2 class="text-lg font-semibold">Filter Periode</h2>
         </div>
-        <form method="GET" class="row g-3">
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <input type="hidden" name="store_id" value="<?= $selectedStoreId ?>">
-            <div class="col-md-4">
-                <label class="form-label">Dari Tanggal</label>
-                <input type="date" name="start_date" class="form-control" value="<?= $startDate ?>" data-testid="input-start-date">
+            <div>
+                <label class="block text-sm font-medium text-foreground mb-2">Dari Tanggal</label>
+                <input type="date" name="start_date" class="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary" value="<?= $startDate ?>" data-testid="input-start-date">
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Sampai Tanggal</label>
-                <input type="date" name="end_date" class="form-control" value="<?= $endDate ?>" data-testid="input-end-date">
+            <div>
+                <label class="block text-sm font-medium text-foreground mb-2">Sampai Tanggal</label>
+                <input type="date" name="end_date" class="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary" value="<?= $endDate ?>" data-testid="input-end-date">
             </div>
-            <div class="col-md-4 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary" data-testid="button-filter">
-                    <i class="fas fa-search me-1"></i>
+            <div class="flex items-end">
+                <button type="submit" class="w-full px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors font-medium" data-testid="button-filter">
+                    <i class="fas fa-search mr-2"></i>
                     Filter
                 </button>
             </div>
@@ -221,141 +78,133 @@ $canManage = $_SESSION['user']['role'] === 'manager' || $_SESSION['user']['role'
     </div>
 </div>
 
-<!-- Summary Cards - Exact match to React -->
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="summary-card">
-            <div class="d-flex align-items-center gap-3">
-                <i class="fas fa-chart-line" style="font-size: 2rem; opacity: 0.8;"></i>
-                <div>
-                    <p class="mb-1" style="opacity: 0.8;">Total Sales</p>
-                    <h3 id="totalSalesAmount" data-testid="text-total-sales">
-                        <?= isset($summary) ? 'Rp ' . number_format($summary['totalSales'], 0, ',', '.') : 'Rp 0' ?>
-                    </h3>
-                </div>
+<!-- Summary Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+    <div class="bg-gradient-to-br from-blue-500 to-purple-600 text-white rounded-lg p-6">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-chart-line text-2xl opacity-80"></i>
+            <div>
+                <p class="text-sm opacity-80 mb-1">Total Sales</p>
+                <h3 class="text-2xl font-bold" id="totalSalesAmount" data-testid="text-total-sales">
+                    <?= isset($summary) ? 'Rp ' . number_format($summary['totalSales'], 0, ',', '.') : 'Rp 0' ?>
+                </h3>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="summary-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-            <div class="d-flex align-items-center gap-3">
-                <i class="fas fa-clock" style="font-size: 2rem; opacity: 0.8;"></i>
-                <div>
-                    <p class="mb-1" style="opacity: 0.8;">Records</p>
-                    <h3 id="totalRecords" data-testid="text-total-records">
-                        <?= isset($summary) ? $summary['totalRecords'] : '0' ?>
-                    </h3>
-                </div>
+    <div class="bg-gradient-to-br from-pink-400 to-red-500 text-white rounded-lg p-6">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-clock text-2xl opacity-80"></i>
+            <div>
+                <p class="text-sm opacity-80 mb-1">Records</p>
+                <h3 class="text-2xl font-bold" id="totalRecords" data-testid="text-total-records">
+                    <?= isset($summary) ? $summary['totalRecords'] : '0' ?>
+                </h3>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="summary-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-            <div class="d-flex align-items-center gap-3">
-                <i class="fas fa-gas-pump" style="font-size: 2rem; opacity: 0.8;"></i>
-                <div>
-                    <p class="mb-1" style="opacity: 0.8;">Avg/Day</p>
-                    <h3 id="avgPerDay" data-testid="text-avg-per-day">
-                        <?= isset($summary) ? 'Rp ' . number_format($summary['avgPerDay'], 0, ',', '.') : 'Rp 0' ?>
-                    </h3>
-                </div>
+    <div class="bg-gradient-to-br from-cyan-400 to-blue-500 text-white rounded-lg p-6">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-gas-pump text-2xl opacity-80"></i>
+            <div>
+                <p class="text-sm opacity-80 mb-1">Avg/Day</p>
+                <h3 class="text-2xl font-bold" id="avgPerDay" data-testid="text-avg-per-day">
+                    <?= isset($summary) ? 'Rp ' . number_format($summary['avgPerDay'], 0, ',', '.') : 'Rp 0' ?>
+                </h3>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="summary-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
-            <div class="d-flex align-items-center gap-3">
-                <i class="fas fa-credit-card" style="font-size: 2rem; opacity: 0.8;"></i>
-                <div>
-                    <p class="mb-1" style="opacity: 0.8;">Best Day</p>
-                    <h3 id="bestDay" data-testid="text-best-day">
-                        <?= isset($summary) ? date('d/m', strtotime($summary['bestDay'])) : '-' ?>
-                    </h3>
-                </div>
+    <div class="bg-gradient-to-br from-yellow-400 to-pink-500 text-white rounded-lg p-6">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-credit-card text-2xl opacity-80"></i>
+            <div>
+                <p class="text-sm opacity-80 mb-1">Best Day</p>
+                <h3 class="text-2xl font-bold" id="bestDay" data-testid="text-best-day">
+                    <?= isset($summary) ? date('d/m', strtotime($summary['bestDay'])) : '-' ?>
+                </h3>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Sales Table -->
-<div class="sales-card">
-    <div class="p-4">
-        <div class="d-flex align-items-center gap-2 mb-3">
-            <i class="fas fa-table"></i>
-            <h6 class="mb-0">Sales Records</h6>
+<div class="bg-card border border-border rounded-lg shadow-sm">
+    <div class="p-6">
+        <div class="flex items-center gap-2 mb-4">
+            <i class="fas fa-table text-muted-foreground"></i>
+            <h2 class="text-lg font-semibold">Sales Records</h2>
         </div>
         
         <?php if (empty($sales_list)): ?>
-            <div class="text-center py-5">
-                <i class="fas fa-chart-line" style="font-size: 3rem; opacity: 0.3; margin-bottom: 1rem;"></i>
-                <h5 class="text-muted">No Sales Data</h5>
-                <p class="text-muted">No sales records found for the selected period</p>
+            <div class="text-center py-12">
+                <i class="fas fa-chart-line text-5xl text-muted-foreground/30 mb-4"></i>
+                <h3 class="text-xl font-semibold text-muted-foreground mb-2">No Sales Data</h3>
+                <p class="text-muted-foreground">No sales records found for the selected period</p>
             </div>
         <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-hover">
+            <div class="overflow-x-auto">
+                <table class="w-full">
                     <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Store</th>
-                            <th>Staff</th>
-                            <th>Time Range</th>
-                            <th>Fuel Amount</th>
-                            <th>Total Sales</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                        <tr class="border-b border-border">
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Date</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Store</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Staff</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Time Range</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Fuel Amount</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Total Sales</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Status</th>
+                            <th class="text-left py-3 px-4 font-medium text-muted-foreground">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($sales_list as $sale): ?>
-                        <tr data-testid="row-sales-<?= $sale['id'] ?>">
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="fas fa-calendar-alt text-muted"></i>
-                                    <?= date('d/m/Y', strtotime($sale['date'])) ?>
+                        <tr class="border-b border-border hover:bg-muted/50 transition-colors" data-testid="row-sales-<?= $sale['id'] ?>">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-calendar-alt text-muted-foreground"></i>
+                                    <span class="text-sm"><?= date('d/m/Y', strtotime($sale['date'])) ?></span>
                                 </div>
                             </td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="fas fa-store text-success"></i>
-                                    <?= htmlspecialchars($sale['store_name']) ?>
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-store text-green-600"></i>
+                                    <span class="text-sm"><?= htmlspecialchars($sale['store_name']) ?></span>
                                 </div>
                             </td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="fas fa-user text-primary"></i>
-                                    <?= htmlspecialchars($sale['user_name']) ?>
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-user text-blue-600"></i>
+                                    <span class="text-sm"><?= htmlspecialchars($sale['user_name']) ?></span>
                                 </div>
                             </td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="fas fa-clock text-info"></i>
-                                    <?= $sale['start_time'] ?> - <?= $sale['end_time'] ?>
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-clock text-blue-500"></i>
+                                    <span class="text-sm"><?= $sale['start_time'] ?> - <?= $sale['end_time'] ?></span>
                                 </div>
                             </td>
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="fas fa-gas-pump text-warning"></i>
-                                    <?= number_format($sale['fuel_amount'], 2) ?> L
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-gas-pump text-yellow-600"></i>
+                                    <span class="text-sm"><?= number_format($sale['fuel_amount'], 2) ?> L</span>
                                 </div>
                             </td>
-                            <td>
-                                <span class="fw-bold text-success" data-testid="text-sales-amount-<?= $sale['id'] ?>">
+                            <td class="py-3 px-4">
+                                <span class="font-semibold text-green-600" data-testid="text-sales-amount-<?= $sale['id'] ?>">
                                     Rp <?= number_format($sale['total_sales'], 0, ',', '.') ?>
                                 </span>
                             </td>
-                            <td>
-                                <span class="badge badge-success">Complete</span>
+                            <td class="py-3 px-4">
+                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">Complete</span>
                             </td>
-                            <td>
-                                <div class="d-flex gap-1">
-                                    <button class="btn btn-outline-primary btn-sm" 
+                            <td class="py-3 px-4">
+                                <div class="flex gap-1">
+                                    <button class="p-2 text-blue-600 hover:bg-blue-50 rounded-md transition-colors" 
                                             onclick="showDetailModal('<?= $sale['id'] ?>')"
                                             data-testid="button-detail-<?= $sale['id'] ?>">
                                         <i class="fas fa-eye"></i>
                                     </button>
                                     <?php if ($canManage): ?>
-                                    <button class="btn btn-outline-danger btn-sm"
+                                    <button class="p-2 text-red-600 hover:bg-red-50 rounded-md transition-colors"
                                             onclick="deleteSalesRecord('<?= $sale['id'] ?>')"
                                             data-testid="button-delete-<?= $sale['id'] ?>">
                                         <i class="fas fa-trash"></i>
@@ -373,53 +222,53 @@ $canManage = $_SESSION['user']['role'] === 'manager' || $_SESSION['user']['role'
 </div>
 
 <!-- Import Text Modal -->
-<div id="importModal" class="import-modal" style="display: none;">
-    <div class="import-content">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h5 class="mb-0">
-                <i class="fas fa-upload me-2"></i>
+<div id="importModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" style="display: none;">
+    <div class="bg-card rounded-lg p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto mx-4 shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-semibold flex items-center gap-2">
+                <i class="fas fa-upload text-blue-600"></i>
                 Import Sales Data from Text
-            </h5>
-            <button class="btn-close" onclick="hideImportModal()">×</button>
+            </h2>
+            <button class="text-muted-foreground hover:text-foreground text-2xl" onclick="hideImportModal()">×</button>
         </div>
         
         <div id="importStep1">
-            <p class="text-muted mb-3">Paste your sales report text below and we'll automatically parse it:</p>
-            <textarea id="importTextData" class="form-control mb-3" rows="10" 
+            <p class="text-muted-foreground mb-4">Paste your sales report text below and we'll automatically parse it:</p>
+            <textarea id="importTextData" class="w-full p-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary mb-4" rows="10" 
                       placeholder="Paste your sales report text here..." 
                       data-testid="textarea-import-text"></textarea>
-            <div class="d-flex gap-2">
-                <button class="btn btn-primary" onclick="parseImportText()" data-testid="button-parse-text">
-                    <i class="fas fa-cog me-1"></i>
+            <div class="flex gap-2">
+                <button class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors font-medium" onclick="parseImportText()" data-testid="button-parse-text">
+                    <i class="fas fa-cog mr-2"></i>
                     Parse Data
                 </button>
-                <button class="btn btn-secondary" onclick="hideImportModal()">Cancel</button>
+                <button class="px-4 py-2 bg-muted text-muted-foreground rounded-md hover:bg-muted/80 transition-colors font-medium" onclick="hideImportModal()">Cancel</button>
             </div>
         </div>
         
         <div id="importStep2" style="display: none;">
-            <h6 class="mb-3">Preview Parsed Data</h6>
-            <div id="parsedDataPreview" class="mb-3"></div>
-            <div class="d-flex gap-2">
-                <button class="btn btn-success" onclick="confirmImport()" data-testid="button-confirm-import">
-                    <i class="fas fa-check me-1"></i>
+            <h3 class="text-lg font-semibold mb-4">Preview Parsed Data</h3>
+            <div id="parsedDataPreview" class="mb-6"></div>
+            <div class="flex gap-2">
+                <button class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium" onclick="confirmImport()" data-testid="button-confirm-import">
+                    <i class="fas fa-check mr-2"></i>
                     Confirm Import
                 </button>
-                <button class="btn btn-secondary" onclick="backToStep1()">Back</button>
+                <button class="px-4 py-2 bg-muted text-muted-foreground rounded-md hover:bg-muted/80 transition-colors font-medium" onclick="backToStep1()">Back</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Detail Modal -->
-<div id="detailModal" class="detail-modal" style="display: none;">
-    <div class="detail-content">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h5 class="mb-0">
-                <i class="fas fa-chart-line me-2"></i>
+<div id="detailModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" style="display: none;">
+    <div class="bg-card rounded-lg p-8 max-w-4xl w-full max-h-[80vh] overflow-y-auto mx-4 shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-semibold flex items-center gap-2">
+                <i class="fas fa-chart-line text-blue-600"></i>
                 Sales Record Detail
-            </h5>
-            <button class="btn-close" onclick="hideDetailModal()">×</button>
+            </h2>
+            <button class="text-muted-foreground hover:text-foreground text-2xl" onclick="hideDetailModal()">×</button>
         </div>
         <div id="detailContent">
             <!-- Content will be loaded dynamically -->
