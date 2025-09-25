@@ -46,24 +46,43 @@ class Auth {
     }
     
     public function login($email, $password) {
-        // Demo login untuk testing PHP native
-        $demoUsers = [
-            'manager@spbu.com' => ['password' => 'manager123', 'name' => 'SPBU Manager', 'role' => 'manager', 'id' => '1'],
-            'admin@spbu.com' => ['password' => 'admin123', 'name' => 'Admin SPBU', 'role' => 'administrasi', 'id' => '2'],
-            'putri@spbu.com' => ['password' => 'putri123', 'name' => 'Putri', 'role' => 'staff', 'id' => '3']
-        ];
-        
-        if (isset($demoUsers[$email]) && $demoUsers[$email]['password'] === $password) {
-            $user = $demoUsers[$email];
-            $user['email'] = $email;
+        try {
+            // Get user from database
+            $user = $this->getUserByEmail($email);
             
-            $_SESSION['user'] = $user;
+            if (!$user) {
+                return ['success' => false, 'message' => 'Email atau password salah'];
+            }
+            
+            // Verify password
+            if (!password_verify($password, $user['password'])) {
+                return ['success' => false, 'message' => 'Email atau password salah'];
+            }
+            
+            // Get user's store access
+            $userStores = $this->getUserStores($user['id']);
+            
+            // Create session user data
+            $sessionUser = [
+                'id' => $user['id'],
+                'email' => $user['email'],
+                'name' => $user['name'],
+                'role' => $user['role'],
+                'phone' => $user['phone'],
+                'salary' => $user['salary'],
+                'stores' => $userStores,
+                'current_store_id' => $userStores[0]['id'] ?? null // Default to first store
+            ];
+            
+            $_SESSION['user'] = $sessionUser;
             $_SESSION['authenticated'] = true;
-            $this->current_user = $user;
+            $_SESSION['user_id'] = $user['id'];
+            $this->current_user = $sessionUser;
             
-            return ['success' => true, 'message' => 'Login berhasil', 'user' => $user];
-        } else {
-            return ['success' => false, 'message' => 'Email atau password salah'];
+            return ['success' => true, 'message' => 'Login berhasil', 'user' => $sessionUser];
+            
+        } catch (Exception $e) {
+            return ['success' => false, 'message' => 'Login gagal: ' . $e->getMessage()];
         }
     }
     
@@ -124,6 +143,81 @@ class Auth {
             // Invalid session, clear it
             session_destroy();
         }
+    }
+    
+    public function getUserStores($userId) {
+        try {
+            $stmt = $this->db->prepare("
+                SELECT s.* FROM stores s 
+                INNER JOIN user_stores us ON s.id = us.store_id 
+                WHERE us.user_id = ? AND s.status = 'active'
+                ORDER BY s.name
+            ");
+            $stmt->execute([$userId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Exception $e) {
+            return [];
+        }
+    }
+    
+    public function hasStoreAccess($storeId) {
+        if (!$this->isAuthenticated()) {
+            return false;
+        }
+        
+        $userStores = $this->current_user['stores'] ?? [];
+        foreach ($userStores as $store) {
+            if ($store['id'] == $storeId) {
+                return true;
+            }
+        }
+        
+        return false;
+    }
+    
+    public function getCurrentStoreId() {
+        return $this->current_user['current_store_id'] ?? null;
+    }
+    
+    public function switchStore($storeId) {
+        if (!$this->hasStoreAccess($storeId)) {
+            return ['success' => false, 'message' => 'Akses ke toko ditolak'];
+        }
+        
+        $_SESSION['user']['current_store_id'] = $storeId;
+        $this->current_user['current_store_id'] = $storeId;
+        
+        return ['success' => true, 'message' => 'Berhasil beralih toko'];
+    }
+    
+    public function requireStoreAccess($storeId) {
+        $this->requireAuth();
+        
+        if (!$this->hasStoreAccess($storeId)) {
+            http_response_code(403);
+            echo json_encode(['message' => 'Akses ke toko ditolak']);
+            exit();
+        }
+    }
+    
+    public function canManageUsers() {
+        return $this->hasRole(['manager', 'administrasi']);
+    }
+    
+    public function canManageStores() {
+        return $this->hasRole(['manager']);
+    }
+    
+    public function canManagePayroll() {
+        return $this->hasRole(['manager', 'administrasi']);
+    }
+    
+    public function canApproveProposals() {
+        return $this->hasRole(['manager']);
+    }
+    
+    public function canApproveOvertime() {
+        return $this->hasRole(['manager']);
     }
     
     private function generateUuid() {
